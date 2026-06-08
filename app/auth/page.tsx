@@ -1,42 +1,70 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase';
-import { Loader2 } from 'lucide-react';
-import { ScoutLogo } from '@/components/ScoutLogo';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase";
+import { Loader2 } from "lucide-react";
+import { ScoutLogo } from "@/components/ScoutLogo";
 
 export default function AuthPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState('');
   const supabase = createClient();
 
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
   const handleSubmit = async () => {
-    setError('');
-    setSuccess('');
+    setError("");
     setLoading(true);
 
-    if (mode === 'signup') {
-      const { error } = await supabase.auth.signUp({ email, password });
-      if (error) {
-        setError(error.message);
+    try {
+      if (mode === "signup") {
+        const { error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+        });
+
+        if (signUpError) {
+          setError(signUpError.message);
+          setLoading(false);
+          return;
+        }
+
+        const { error: signInError } =
+          await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+
+        if (signInError) {
+          setError(signInError.message);
+          setLoading(false);
+          return;
+        }
+
+        router.push("/profile");
+        router.refresh();
       } else {
-        setSuccess('Check your email to confirm your account, then sign in.');
-        setMode('signin');
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setError(error.message);
-      } else {
-        router.push('/profile');
+        const { error: signInError } =
+          await supabase.auth.signInWithPassword({
+            email,
+            password,
+          });
+
+        if (signInError) {
+          setError(signInError.message);
+          setLoading(false);
+          return;
+        }
+
+        router.push("/profile");
         router.refresh();
       }
+    } catch (err) {
+      setError("Something went wrong. Please try again.");
     }
 
     setLoading(false);
@@ -45,29 +73,36 @@ export default function AuthPage() {
   return (
     <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="flex items-center mb-8 justify-center">
+        <div className="flex items-center justify-center mb-8">
           <ScoutLogo size={44} />
         </div>
 
         <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900 mb-1">
-            {mode === 'signin' ? 'Welcome back' : 'Create your account'}
+            {mode === "signin"
+              ? "Welcome back"
+              : "Create your account"}
           </h2>
+
           <p className="text-sm text-gray-500 mb-6">
-            {mode === 'signin'
-              ? 'Sign in to manage your builder profile.'
-              : 'Join Scout and share what you\'re building.'}
+            {mode === "signin"
+              ? "Sign in to manage your builder profile."
+              : "Join Scout and share what you're building."}
           </p>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Email</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Email
+              </label>
+
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && handleSubmit()
+                }
                 placeholder="you@example.com"
                 className="input-field"
                 autoComplete="email"
@@ -75,24 +110,31 @@ export default function AuthPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Password</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Password
+              </label>
+
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                onKeyDown={(e) =>
+                  e.key === "Enter" && handleSubmit()
+                }
                 placeholder="••••••••"
                 className="input-field"
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                autoComplete={
+                  mode === "signin"
+                    ? "current-password"
+                    : "new-password"
+                }
               />
             </div>
 
             {error && (
-              <p className="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</p>
-            )}
-
-            {success && (
-              <p className="text-xs text-emerald-700 bg-emerald-50 px-3 py-2 rounded-lg">{success}</p>
+              <p className="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">
+                {error}
+              </p>
             )}
 
             <button
@@ -101,11 +143,11 @@ export default function AuthPage() {
               className="w-full btn-primary justify-center py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : mode === 'signin' ? (
-                'Sign in'
+                <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+              ) : mode === "signin" ? (
+                "Sign In"
               ) : (
-                'Create account'
+                "Create Account"
               )}
             </button>
           </div>
@@ -113,15 +155,16 @@ export default function AuthPage() {
           <div className="mt-4 text-center">
             <button
               onClick={() => {
-                setMode(mode === 'signin' ? 'signup' : 'signin');
-                setError('');
-                setSuccess('');
+                setMode(
+                  mode === "signin" ? "signup" : "signin"
+                );
+                setError("");
               }}
               className="text-xs text-gray-500 hover:text-violet-600 transition-colors"
             >
-              {mode === 'signin'
+              {mode === "signin"
                 ? "Don't have an account? Sign up"
-                : 'Already have an account? Sign in'}
+                : "Already have an account? Sign in"}
             </button>
           </div>
         </div>
